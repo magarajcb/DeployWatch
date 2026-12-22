@@ -11,7 +11,7 @@ const ServiceSchema=new mongoose.Schema({
         trim:true
     },
     intervalSeconds:{
-        type:number,
+        type:Number,
         default:10,
         min:5
     },
@@ -25,7 +25,7 @@ const ServiceSchema=new mongoose.Schema({
         default:"unknown"
     },
 },{
-    timeStamps:true
+    timestamps:true
 })
 const Service=mongoose.model("Service",ServiceSchema)
 export default Service
