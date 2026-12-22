@@ -3,11 +3,11 @@ import Service from "../models/Service.js"
 const router=express.Router();
 router.post("/",async (req,res)=>{
     try{
-        const{name,url,intervalSeconds}=req.body;
+        const{name,url,intervalSeconds}=req.body ?? {};
         if(!name || !url){
-            return res.staus(400).json({
+            return res.status(400).json({
                 success:false,
-                message:"name and UDL required"
+                message:"name and URL required"
             })
         }
         let parsedUrl;
@@ -20,25 +20,25 @@ router.post("/",async (req,res)=>{
                 message:"INVALID URL"
             })
         }
-        if(!["http","https"].include(parsedUrl.protocol)){
+        if(!["http:","https:"].includes(parsedUrl.protocol)){
             return res.status(400).json({
                 success:false,
-                message:"Inaalid protocol"
+                message:"Invalid protocol"
             })
         }
-        const service=Service.create({
+        const service=await Service.create({
             name,
             url,
             intervalSeconds
         })
-        return res.staus(201).json({
+        return res.status(201).json({
             success:true,
-            message:"Servce registered",
+            message:"Service registered",
             data:service
         })
     }catch(error){
          console.error("Create service error:", error.message);
-         if(error.name==="vaildationError"){
+         if(error.name==="ValidationError"){
             return res.status(400).json({
                 success:false,
                 message:error.message
