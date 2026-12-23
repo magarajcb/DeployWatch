@@ -31,6 +31,8 @@ const incidentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+incidentSchema.index({ service: 1, status: 1, startedAt: -1 });
+
 const Incident = mongoose.model("Incident", incidentSchema);
 
 export default Incident;

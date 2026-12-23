@@ -5,6 +5,7 @@ import Service from "../models/Service.js";
 
 const lastChecked = new Map();
 let isRunning = false;
+let monitoringTimer = null;
 
 async function checkService(service) {
   const startTime = Date.now();
@@ -88,7 +89,7 @@ async function updateIncident(service, status) {
   console.log(`INCIDENT OPENED: ${service.name}`);
 }
 
-async function runMonitoringCycle() {
+export async function runMonitoringCycle() {
   if (isRunning) return;
 
   isRunning = true;
@@ -119,8 +120,12 @@ async function runMonitoringCycle() {
 }
 
 export function startMonitoring() {
+  if (monitoringTimer) return;
+
   console.log("DeployWatch monitoring started");
 
-  runMonitoringCycle();
-  setInterval(runMonitoringCycle, 1000);
+  void runMonitoringCycle();
+  monitoringTimer = setInterval(() => {
+    void runMonitoringCycle();
+  }, 1000);
 }

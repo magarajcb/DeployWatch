@@ -1,94 +1,143 @@
 # DeployWatch
-### Real-Time Service Monitoring, Incident Detection & Deployment Correlation
 
-**DeployWatch** is a MERN-stack application designed to help development teams monitor service availability, automatically detect outages, track incidents, and identify deployments that may be associated with failures.
+DeployWatch is a small MERN application for monitoring HTTP services, recording deployments, and reviewing incidents. A background worker records health checks, opens an incident after three consecutive failed checks, and resolves it when a later check succeeds. A recent deployment is attached as a possible correlation; it does not prove that the deployment caused the incident.
 
-Instead of simply reporting that a service is down, DeployWatch aims to answer four important questions:
+## Features
 
-- **What failed?** — Identify the affected service and HTTP error.
-- **When did it fail?** — Record the first observed failure and incident detection time.
-- **What changed before the failure?** — Identify a potentially related deployment or commit.
-- **When did it recover?** — Track recovery events and incident duration.
+- Register HTTP or HTTPS health-check URLs and choose a polling interval through the API.
+- View service state, healthy/down counts, and open incidents in a React dashboard.
+- Store response codes, response times, and check errors in MongoDB.
+- Open an incident after three consecutive failed checks and record its recovery time.
+- Record deployment versions and show the latest deployment before an incident as a possible correlation.
+- Refresh dashboard data automatically every five seconds.
 
-> **Important:** DeployWatch identifies temporal correlations between deployments and incidents. It does not prove that a deployment caused an outage.
+## Technology and architecture
 
-## 1. Problem Statement
+- **Frontend:** React 19 and Vite
+- **Backend:** Node.js 22+, Express 5, Mongoose, Zod, and the built-in Fetch API
+- **Database:** MongoDB local or Atlas
+- **API checks:** Vitest and Supertest, with model mocks so the suite does not need a database
 
-Modern applications depend on APIs and services that must remain available. However, small development teams may lack dedicated monitoring and incident management infrastructure.
+```text
+React dashboard (Vite :5173)
+      | HTTP / JSON
+      v
+Express API (:5000) ---- MongoDB
+      ^                      ^
+      |                      |
+      +--- monitor worker ---+
+           (health checks, incidents, deployment correlation)
+```
 
-When a service fails, developers often need to manually investigate:
+The backend is split into route handlers, Mongoose models, database configuration, and a monitoring worker. The frontend is a single-page dashboard that reads and updates those APIs.
 
-- Whether the service is currently available.
-- When the failure first occurred.
-- What HTTP errors were returned.
-- Whether a recent deployment preceded the failure.
-- How long the service remained unavailable.
+## Requirements
 
-This process can delay incident detection and recovery.
+- Node.js 22 or newer and npm
+- A running MongoDB instance, or a MongoDB Atlas connection string
 
-**DeployWatch addresses this problem by combining service health monitoring, automatic incident detection, deployment tracking, and recovery timelines in a single application.**
+## Setup and run
 
-## 2. Project Objectives
+Open two PowerShell windows from the project root.
 
-1. Monitor registered HTTP services automatically.
-2. Detect repeated health-check failures.
-3. Create incidents without manual intervention.
-4. Record deployment metadata and commit information.
-5. Correlate incidents with recent deployments.
-6. Maintain incident timelines and recovery information.
-7. Present monitoring data in a dashboard.
-
-## 3. Running the backend
-
-The backend registers and lists HTTP services, polls active services, records
-health checks, opens an incident after three consecutive failures, resolves
-it after recovery, and records deployments for incident correlation. The
-React dashboard remains to be built.
-
-Use Node.js 22 or newer and a running MongoDB instance. In PowerShell, run
-the following from the repository root.
+### Backend
 
 ```powershell
 cd backend
 npm ci
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
-npm test
+```
+
+Edit `backend/.env` if MongoDB is not available at the local default:
+
+```env
+PORT=5000
+MONGODB_URI=mongodb://127.0.0.1:27017/deploywatch
+FRONTEND_URL=http://localhost:5173
+```
+
+For Atlas, replace `MONGODB_URI` with the connection string from your own cluster. Keep credentials private and do not commit `.env`.
+
+Start the API and monitor worker:
+
+```powershell
 npm start
 ```
 
-The example uses a local MongoDB database. For Atlas, set `MONGODB_URI` in
-`backend/.env` before starting the server. The default port is 5000.
+The backend is available at `http://localhost:5000`. Its health endpoint is `http://localhost:5000/api/health`.
 
-### Local demonstration
-
-Use a second PowerShell window and a fresh local database. The example
-registers the API's own health endpoint so the worker can check it locally.
+### Frontend
 
 ```powershell
-$base = 'http://localhost:5000/api'
-Invoke-RestMethod "$base/health"
-$body = @{ name = 'Local health'; url = "$base/health"; intervalSeconds = 5 }
-Invoke-RestMethod "$base/services" -Method Post -ContentType 'application/json' -Body ($body | ConvertTo-Json)
-Start-Sleep -Seconds 6
-(Invoke-RestMethod "$base/services").data | Select-Object name, currentStatus
+cd frontend
+npm ci
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+npm run dev
 ```
 
-The new service starts as `unknown`. After a successful check it should show
-`up`. Each POST creates a new record. Only register trusted URLs for this
-local demo because the worker makes outbound requests to them.
+Open the Vite URL printed in the terminal, normally `http://localhost:5173`. Set `VITE_API_BASE_URL` in `frontend/.env` if the API runs at a different address. The backend's `FRONTEND_URL` must match the browser origin when using a custom frontend host.
 
-## 4. Development review with Code0
+## Demo workflow
 
-CodeZero's Git Tree helped locate the changes for three reviews. Codex
-operated the extension and ran the independent checks below. The commit
-references identify the original changes reviewed during this work.
+1. Add a service and its HTTP or HTTPS health endpoint. For a local check, use `http://localhost:5000/api/health` after the backend has started.
+2. Wait for the next check; its status changes from `unknown` to `up` or `down`.
+3. Record a deployment with a service and version such as `v1.0.1`.
+4. If a service returns an error for three consecutive checks, an incident opens. When it responds successfully again, the incident is marked resolved.
+5. Review the incident and its recent deployment correlation in the dashboard.
 
-| Activity | What Code0 helped locate | Independent check and outcome |
+The worker uses each service's `intervalSeconds` (10 seconds by default, minimum 5 seconds). Register only URLs you trust: the worker makes outbound requests to them. DeployWatch currently has no user authentication and is intended for a local assessment/demo environment.
+
+## API
+
+All responses are JSON.
+
+| Method | Path | Purpose |
 | --- | --- | --- |
-| Service schema | Commit `6ca757e` narrowed the fix to `Service.js`. | Checked the diff and ran Mongoose validation. An omitted interval defaults to 10 seconds, 5 passes and 4 fails. |
-| Registration API | Commit `b702b19` identified the route change that followed the schema fix. | Reviewed the protocol check and tested the Express route with Supertest. HTTP and HTTPS returned 201. Empty, malformed and FTP URLs returned 400 before any save. |
-| Worker startup | Comparing the file lists of `c572337` and `34f712e` showed the worker implementation landed separately from the health-check schema. The later commit changed only the worker. | Traced the entry point and found no call to `startMonitoring()`. Added it to the listening callback and verified it runs once after database connection and server readiness. |
+| GET | `/api/health` | Backend readiness |
+| GET | `/api/services` | List monitored services |
+| POST | `/api/services` | Register a service (`name`, `url`, optional `intervalSeconds`) |
+| GET | `/api/incidents` | List incidents with service and deployment details |
+| GET | `/api/deployments` | List deployments with service names |
+| POST | `/api/deployments` | Record a deployment (`service`, `version`, optional `deployedAt`) |
 
-The tests in `backend/test` use real schema validation and simulated database
-writes. The startup test mocks the database connection, listener and worker.
-Incident thresholds and live database persistence still need integration tests.
+URLs must use HTTP or HTTPS. Service names and deployment versions are required; intervals must be whole numbers from 5 to 3600 seconds.
+
+## Checks
+
+Run the backend workflow tests and frontend static checks from their folders:
+
+```powershell
+cd backend
+npm test
+
+cd ..\frontend
+npm run lint
+npm run build
+```
+
+The backend tests cover CORS preflight, service input validation and creation, deployment validation and creation, and the monitor's outage/recovery behavior. They use mocked models; they do not replace a live MongoDB demonstration.
+
+## Screenshot and demo
+
+Follow the demo workflow above to see service monitoring, incident recovery, and deployment history in the browser. The repository does not have a checked-in screenshot yet. Before submitting, capture the local dashboard and save it as `docs/screenshots/dashboard.png`.
+
+## Code0 development notes
+
+Code0's Git Tree was used to navigate the repository history and locate the related changes below. I independently inspected the resulting code and reran the local checks. Code0 helped with repository understanding and review; the implementation remains explainable in the source files and tests.
+
+| Activity | Code0 contribution | Independent verification and result |
+| --- | --- | --- |
+| Service schema (`6ca757e`) | Located the schema change and the `Service` model. | Checked Mongoose defaults and interval constraints; the default interval is 10 seconds and values below 5 are rejected. |
+| Service registration API (`b702b19`) | Located the route change following the schema work. | Supertest cases cover HTTP/HTTPS creation and reject missing fields, malformed URLs, unsupported protocols, and invalid intervals. |
+| Monitoring worker (`c572337`, `34f712e`) | Compared the worker and health-check changes in Git Tree to trace where monitoring starts. | Reviewed startup order and tested the three-failure incident threshold and recovery path with mocked persistence. |
+
+## Known limitations
+
+- There is no authentication or role management; keep this assessment app on a trusted network.
+- The worker runs inside the API process, so monitoring stops when that process stops and does not coordinate multiple backend replicas.
+- Incident/deployment timing shows a possible relationship, not causation.
+- The test suite mocks MongoDB models; persistence against a live MongoDB server is covered by the manual demo workflow.
+
+## Repository
+
+Public repository: [magarajcb/DeployWatch](https://github.com/magarajcb/DeployWatch)

@@ -35,6 +35,8 @@ const healthCheckSchema = new mongoose.Schema(
   }
 );
 
+healthCheckSchema.index({ service: 1, createdAt: -1 });
+
 const HealthCheck = mongoose.model("HealthCheck", healthCheckSchema);
 
 export default HealthCheck;

@@ -13,6 +13,8 @@ const deploymentSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
+      minlength: 1,
+      maxlength: 100,
     },
 
     deployedAt: {
@@ -22,5 +24,7 @@ const deploymentSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+deploymentSchema.index({ service: 1, deployedAt: -1 });
 
 export default mongoose.model("Deployment", deploymentSchema);
