@@ -1,7 +1,7 @@
 import "dotenv/config";
 import app from "./app.js";
 import { connectDB } from "./config/db.js";
-
+import { startMonitoring } from "./workers/monitorWorker.js";
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
@@ -9,8 +9,9 @@ const startServer = async () => {
     await connectDB();
 
     app.listen(PORT, () => {
-      console.log(`DeployWatch backend running on port ${PORT}`);
-    });
+  console.log(`Server running at http://localhost:${PORT}`);
+  startMonitoring();
+});
   } catch (error) {
     console.error("Server startup failed:", error.message);
     process.exit(1);
