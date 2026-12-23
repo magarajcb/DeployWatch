@@ -85,7 +85,17 @@ Open the Vite URL printed in the terminal, normally `http://localhost:5173`. Set
 4. If a service returns an error for three consecutive checks, an incident opens. When it responds successfully again, the incident is marked resolved.
 5. Review the incident and its recent deployment correlation in the dashboard.
 
-The worker uses each service's `intervalSeconds` (10 seconds by default, minimum 5 seconds). Register only URLs you trust: the worker makes outbound requests to them. DeployWatch currently has no user authentication and is intended for a local assessment/demo environment.
+The worker uses each service's `intervalSeconds` (10 seconds by default, minimum 5 seconds). Register only URLs you trust: the worker makes outbound requests to them. DeployWatch has no user authentication; use demo data and avoid entering private service URLs.
+
+## Deployment
+
+| Component | Link |
+| --- | --- |
+| Frontend dashboard | [deploywatch-magaraj.netlify.app](https://deploywatch-magaraj.netlify.app) |
+| Backend health check | [deploywatch-wokm.onrender.com/api/health](https://deploywatch-wokm.onrender.com/api/health) |
+| Source repository | [magarajcb/DeployWatch](https://github.com/magarajcb/DeployWatch) |
+
+The app is configured for **Render** (Express API) and **Netlify** (Vite dashboard). See the [deployment guide](docs/deployment.md) for setup, environment variables, and post-deploy checks. The Render configuration selects its free plan; monitoring pauses while a free service is spun down. An always-on plan is required for continuous checks.
 
 ## API
 
@@ -149,7 +159,3 @@ Code0's Git Tree was used to navigate repository history and locate the related 
 - The worker runs inside the API process, so monitoring stops when that process stops and does not coordinate multiple backend replicas.
 - Incident/deployment timing shows a possible relationship, not causation.
 - The test suite mocks MongoDB models; persistence against a live MongoDB server is covered by the manual demo workflow.
-
-## Repository
-
-Public repository: [magarajcb/DeployWatch](https://github.com/magarajcb/DeployWatch)

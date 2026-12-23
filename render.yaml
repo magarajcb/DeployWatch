@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: deploywatch-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 26.15.1
+      - key: MONGODB_URI
+        sync: false
+      - key: FRONTEND_URL
+        value: https://deploywatch-magaraj.netlify.app
