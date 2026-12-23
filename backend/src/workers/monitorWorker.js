@@ -1,6 +1,7 @@
 import Service from "../models/Service.js";
 import HealthCheck from "../models/HealthCheck.js";
 import Incident from "../models/Incident.js";
+import Deployment from "../models/Deployment.js";
 const lastChecked=new Map();
 let isRunning=false;
 async function checkService(service){
@@ -57,15 +58,23 @@ if(status="up"){
       recentChecks.length === 3 &&
       recentChecks.every((check) => check.status === "down");
 
-    if (threeFailures) {
-      await Incident.create({
-        service: service._id,
-        status: "open",
-        startedAt: new Date(),
-      });
+   if (threeFailures) {
+  const incidentTime = new Date();
 
-      console.log(`INCIDENT OPENED: ${service.name}`);
-    }
+  const suspectDeployment = await Deployment.findOne({
+    service: service._id,
+    deployedAt: { $lte: incidentTime },
+  }).sort({ deployedAt: -1 });
+
+  await Incident.create({
+    service: service._id,
+    status: "open",
+    startedAt: incidentTime,
+    suspectDeployment: suspectDeployment?._id ?? null,
+  });
+
+  console.log(`INCIDENT OPENED: ${service.name}`);
+}
   }
 console.log(`${service.name}: ${status.toUpperCase()}`);
 }
