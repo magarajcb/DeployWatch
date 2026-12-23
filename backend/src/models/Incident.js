@@ -9,7 +9,7 @@ const incidentSchema =new mongoose.Schema({
     status:{
         type:String,
         enum:["open","solved"],
-        defailt:"open"
+        default:"open"
     },startedAt: {
       type: Date,
       default: Date.now,
