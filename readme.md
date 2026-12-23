@@ -135,7 +135,7 @@ This early development capture shows the browser CORS error that was fixed in th
 
 ## Code0 development notes
 
-Code0's Git Tree was used to navigate the repository history and locate the related changes below. I independently inspected the resulting code and reran the local checks. Code0 helped with repository understanding and review; the implementation remains explainable in the source files and tests.
+Code0's Git Tree was used to navigate repository history and locate the related changes below. I independently inspected the code and reran the checks. The [full Code0 activity log](docs/code0-usage.md) records how Code0 helped, the independent verification, each outcome, and the unsuccessful Chat connection attempt.
 
 | Activity | Code0 contribution | Independent verification and result |
 | --- | --- | --- |
