@@ -117,9 +117,21 @@ npm run build
 
 The backend tests cover CORS preflight, service input validation and creation, deployment validation and creation, and the monitor's outage/recovery behavior. They use mocked models; they do not replace a live MongoDB demonstration.
 
-## Screenshot and demo
+## Screenshots and demo
 
-Follow the demo workflow above to see service monitoring, incident recovery, and deployment history in the browser. The repository does not have a checked-in screenshot yet. Before submitting, capture the local dashboard and save it as `docs/screenshots/dashboard.png`.
+Follow the demo workflow above to see service monitoring, incident recovery, and deployment history in the browser.
+
+### Dashboard
+
+This capture shows monitored service statuses and the deployment form.
+
+![DeployWatch monitored services and deployment form](docs/screenshots/dashboard-services.png)
+
+### CORS debugging
+
+This early development capture shows the browser CORS error that was fixed in the backend configuration. A preflight regression check now covers the local Vite origin.
+
+![Early CORS diagnostic from local development](docs/screenshots/cors-debug-before-fix.png)
 
 ## Code0 development notes
 
